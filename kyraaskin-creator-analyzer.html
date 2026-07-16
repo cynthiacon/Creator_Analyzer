@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kyraaskin · Creator Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#F6F7F5;
+    --panel:#FFFFFF;
+    --ink:#171A18;
+    --ink-soft:#5A615D;
+    --line:#E3E6E2;
+    --jade:#2F5D50;
+    --jade-soft:#E4EFEA;
+    --amber:#B2731B;
+    --amber-soft:#F8EEDD;
+    --red:#A33B2E;
+    --red-soft:#F6E4E1;
+    --radius:14px;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:80px;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  header{padding:40px 0 28px;border-bottom:1px solid var(--line);margin-bottom:32px}
+  .brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .brand h1{
+    font-family:'Schibsted Grotesk',sans-serif;
+    font-weight:800;font-size:1.9rem;letter-spacing:-0.02em;
+  }
+  .brand .tag{
+    font-family:'IBM Plex Mono',monospace;font-size:.72rem;
+    background:var(--jade);color:#fff;padding:4px 10px;border-radius:99px;
+    letter-spacing:.06em;text-transform:uppercase;
+  }
+  header p{color:var(--ink-soft);max-width:680px;margin-top:8px;font-size:.92rem}
+
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:28px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:24px}
+  .panel h2{
+    font-family:'Schibsted Grotesk',sans-serif;font-weight:700;font-size:1.05rem;
+    margin-bottom:4px;letter-spacing:-0.01em;
+  }
+  .panel .sub{font-size:.8rem;color:var(--ink-soft);margin-bottom:18px}
+
+  label{display:block;font-size:.78rem;font-weight:600;margin-bottom:5px;letter-spacing:.01em}
+  label .hint{font-weight:400;color:var(--ink-soft)}
+  input[type=text],input[type=number],select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+    font-family:'Inter',sans-serif;font-size:.9rem;background:#FCFDFC;color:var(--ink);
+    transition:border-color .15s;
+  }
+  input:focus,select:focus{outline:2px solid var(--jade);outline-offset:1px;border-color:var(--jade)}
+  .field{margin-bottom:14px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-family:'Schibsted Grotesk',sans-serif;font-weight:700;font-size:.9rem;
+    padding:12px 20px;border-radius:10px;border:none;cursor:pointer;
+    transition:transform .1s, box-shadow .15s;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--jade);color:#fff;width:100%}
+  .btn-primary:hover{box-shadow:0 4px 14px rgba(47,93,80,.28)}
+  .btn-ghost{background:transparent;color:var(--jade);border:1px solid var(--line);font-size:.8rem;padding:8px 14px}
+  .btn-ghost:hover{border-color:var(--jade)}
+
+  /* ekonomi unit strip */
+  .unit-strip{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px;
+  }
+  .unit{
+    background:var(--jade-soft);border-radius:10px;padding:12px 14px;
+  }
+  .unit .k{font-family:'IBM Plex Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;color:var(--jade)}
+  .unit .v{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:1rem;margin-top:2px}
+  .unit.neg{background:var(--red-soft)}
+  .unit.neg .k{color:var(--red)}
+
+  /* verdict card */
+  .verdict{border-radius:var(--radius);padding:22px 24px;margin-bottom:24px;border:1px solid var(--line)}
+  .verdict.approve{background:var(--jade-soft);border-color:#BFD8CE}
+  .verdict.consider{background:var(--amber-soft);border-color:#E8D5B0}
+  .verdict.reject{background:var(--red-soft);border-color:#E5C2BC}
+  .verdict-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .verdict-label{
+    font-family:'Schibsted Grotesk',sans-serif;font-weight:800;font-size:1.5rem;letter-spacing:-0.01em;
+  }
+  .verdict.approve .verdict-label{color:var(--jade)}
+  .verdict.consider .verdict-label{color:var(--amber)}
+  .verdict.reject .verdict-label{color:var(--red)}
+  .verdict .who{font-size:.85rem;color:var(--ink-soft);margin-top:2px}
+  .score-big{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:2.2rem;line-height:1;
+    text-align:right;
+  }
+  .score-big small{font-size:.85rem;color:var(--ink-soft);font-weight:400;display:block;margin-top:2px}
+
+  .segbar{display:flex;gap:3px;margin:18px 0 6px;height:26px;border-radius:7px;overflow:hidden}
+  .seg{position:relative;background:#E9ECE9;overflow:hidden}
+  .seg .fill{position:absolute;left:0;top:0;bottom:0;background:var(--jade);transition:width .5s ease}
+  .seg[data-warn] .fill{background:var(--amber)}
+  .seg[data-bad] .fill{background:var(--red)}
+  .seglegend{display:flex;gap:3px;font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--ink-soft)}
+  .seglegend span{text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+  .flags{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+  .flag{display:flex;gap:10px;font-size:.85rem;align-items:flex-start}
+  .flag .dot{flex:none;width:8px;height:8px;border-radius:99px;margin-top:6px}
+  .flag.good .dot{background:var(--jade)}
+  .flag.warn .dot{background:var(--amber)}
+  .flag.bad .dot{background:var(--red)}
+
+  .profit-box{
+    margin-top:16px;background:rgba(255,255,255,.7);border:1px solid var(--line);
+    border-radius:10px;padding:14px 16px;font-size:.85rem;
+  }
+  .profit-box .k{font-family:'IBM Plex Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:6px}
+  .profit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .profit-grid .cell .lbl{font-size:.7rem;color:var(--ink-soft)}
+  .profit-grid .cell .val{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:.92rem}
+  @media(max-width:560px){.profit-grid,.unit-strip{grid-template-columns:1fr}}
+
+  .narrative{
+    margin-top:16px;background:rgba(255,255,255,.65);border:1px dashed var(--line);
+    border-radius:10px;padding:16px;font-size:.87rem;white-space:pre-wrap;
+  }
+  .copyrow{display:flex;justify-content:flex-end;margin-top:10px}
+
+  table{width:100%;border-collapse:collapse;font-size:.84rem}
+  th{
+    font-family:'IBM Plex Mono',monospace;font-size:.66rem;text-transform:uppercase;
+    letter-spacing:.05em;color:var(--ink-soft);font-weight:500;
+    text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);
+  }
+  td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  td.num{font-family:'IBM Plex Mono',monospace;font-size:.8rem}
+  .pill{
+    font-family:'Schibsted Grotesk',sans-serif;font-weight:700;font-size:.72rem;
+    padding:4px 10px;border-radius:99px;white-space:nowrap;
+  }
+  .pill.approve{background:var(--jade-soft);color:var(--jade)}
+  .pill.consider{background:var(--amber-soft);color:var(--amber)}
+  .pill.reject{background:var(--red-soft);color:var(--red)}
+  .rowdel{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:1rem;padding:4px}
+  .rowdel:hover{color:var(--red)}
+  .empty{padding:36px 12px;text-align:center;color:var(--ink-soft);font-size:.87rem}
+
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+  .toolbar .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .note{font-size:.75rem;color:var(--ink-soft);margin-top:14px;line-height:1.5}
+  @media (prefers-reduced-motion: reduce){ .seg .fill{transition:none} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <h1>Creator Analyzer</h1>
+      <span class="tag">Kyraaskin · Serum</span>
+    </div>
+    <p>Input data kreator dari dashboard TikTok Shop, sistem menghitung skor berbobot dari 6 variabel, estimasi profit per kreator, dan hasilnya bisa diekspor ke Excel.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ EKONOMI PRODUK (GLOBAL) ============ -->
+  <div class="panel">
+    <h2>Ekonomi produk</h2>
+    <p class="sub">Angka ini berlaku untuk semua kreator dan dipakai menghitung estimasi profit.</p>
+    <div class="row3" style="margin-bottom:6px">
+      <div class="field">
+        <label for="g-price">Harga jual per pcs <span class="hint">(Rp)</span></label>
+        <input type="number" id="g-price" min="0" value="99000">
+      </div>
+      <div class="field">
+        <label for="g-hpp">HPP / modal per pcs <span class="hint">(Rp)</span></label>
+        <input type="number" id="g-hpp" min="0" value="35000">
+      </div>
+      <div class="field">
+        <label for="g-comm">Komisi affiliate <span class="hint">(%)</span></label>
+        <input type="number" id="g-comm" min="0" max="100" step="0.5" value="15">
+      </div>
+    </div>
+    <div class="unit-strip" id="unit-strip"></div>
+    <p class="note">Profit bersih per pcs = harga jual − HPP − komisi. Angka target 50 pcs dipakai untuk estimasi total di bawah. Estimasi ini belum termasuk biaya iklan, ongkir subsidi, dan potongan platform.</p>
+  </div>
+
+  <div class="grid">
+
+    <!-- ============ FORM ============ -->
+    <div class="panel">
+      <h2>Data kreator</h2>
+      <p class="sub">Salin angka persis seperti di kolom dashboard.</p>
+
+      <div class="field">
+        <label for="f-name">Username kreator</label>
+        <input type="text" id="f-name" placeholder="cth: mochiberrybee">
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="f-fulfill">Pemenuhan <span class="hint">(%)</span></label>
+          <input type="number" id="f-fulfill" min="0" max="100" step="0.01" placeholder="94.44">
+        </div>
+        <div class="field">
+          <label for="f-follower">Pengikut</label>
+          <input type="number" id="f-follower" min="0" placeholder="1200">
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="f-sold">Produk terjual</label>
+          <input type="number" id="f-sold" min="0" placeholder="169">
+        </div>
+        <div class="field">
+          <label for="f-gmv">Volume penjualan <span class="hint">(Rp)</span></label>
+          <input type="number" id="f-gmv" min="0" placeholder="10764077">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-views">Rata-rata tayangan per video</label>
+        <input type="number" id="f-views" min="0" placeholder="273">
+      </div>
+
+      <div class="field">
+        <label for="f-cat">Kategori konten</label>
+        <select id="f-cat">
+          <option value="beauty">Perawatan & Kecantikan (relevan penuh)</option>
+          <option value="adjacent">Berdekatan — fashion / lifestyle / ibu & bayi / kesehatan</option>
+          <option value="other">Tidak relevan — mainan, gadget, otomotif, dll</option>
+        </select>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="f-female">Audiens perempuan <span class="hint">(%)</span></label>
+          <input type="number" id="f-female" min="0" max="100" placeholder="37">
+        </div>
+        <div class="field">
+          <label for="f-age">Usia dominan</label>
+          <select id="f-age">
+            <option value="core">18–24 / 25–34</option>
+            <option value="near">35–44</option>
+            <option value="off">Lainnya / di luar target</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-target">Target penjualan kreator ini <span class="hint">(pcs)</span></label>
+        <input type="number" id="f-target" min="1" value="10">
+      </div>
+
+      <button class="btn btn-primary" id="btn-analyze">Analisa kreator</button>
+      <p class="note">Bobot skor: Pemenuhan 30 · Penjualan (terjual + GMV) 25 · Kategori 15 · Demografi 15 · Tayangan 10 · Pengikut 5. Pemenuhan &lt; 80% membatasi verdict maksimal di "Pertimbangkan"; &lt; 60% otomatis Tolak.</p>
+    </div>
+
+    <!-- ============ RESULT ============ -->
+    <div>
+      <div id="result-area"></div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <div>
+            <h2>Daftar screening</h2>
+            <p class="sub" style="margin:0">Urut dari skor tertinggi. Total estimasi profit dihitung di baris bawah.</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-ghost" id="btn-sample">Muat contoh data</button>
+            <button class="btn btn-ghost" id="btn-export">⬇ Export Excel</button>
+          </div>
+        </div>
+        <div id="table-area"><div class="empty">Belum ada kreator dianalisa. Isi form di samping, atau klik "Muat contoh data" untuk melihat 4 kreator dari screenshot Anda.</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ================= SCORING ENGINE =================
+const WEIGHTS = [
+  {key:'fulfill', label:'Pemenuhan', max:30},
+  {key:'sales',   label:'Penjualan', max:25},
+  {key:'cat',     label:'Kategori',  max:15},
+  {key:'demo',    label:'Demografi', max:15},
+  {key:'views',   label:'Tayangan',  max:10},
+  {key:'follow',  label:'Pengikut',  max:5},
+];
+
+function fmtRp(n){ return 'Rp' + Math.round(Number(n||0)).toLocaleString('id-ID'); }
+function fmtNum(n){ return Number(n||0).toLocaleString('id-ID'); }
+
+// ---- unit economics (global) ----
+function getEconomics(){
+  const price = parseFloat(document.getElementById('g-price').value) || 0;
+  const hpp   = parseFloat(document.getElementById('g-hpp').value) || 0;
+  const commPct = parseFloat(document.getElementById('g-comm').value) || 0;
+  const commRp  = price * commPct / 100;
+  const profitPcs = price - hpp - commRp;
+  return { price, hpp, commPct, commRp, profitPcs };
+}
+
+function renderUnitStrip(){
+  const e = getEconomics();
+  const strip = document.getElementById('unit-strip');
+  strip.innerHTML = `
+    <div class="unit"><div class="k">Komisi per pcs (${e.commPct}%)</div><div class="v">${fmtRp(e.commRp)}</div></div>
+    <div class="unit ${e.profitPcs < 0 ? 'neg' : ''}"><div class="k">Profit bersih per pcs</div><div class="v">${fmtRp(e.profitPcs)}</div></div>
+    <div class="unit ${e.profitPcs < 0 ? 'neg' : ''}"><div class="k">Estimasi profit @ 50 pcs</div><div class="v">${fmtRp(e.profitPcs * 50)}</div></div>`;
+}
+['g-price','g-hpp','g-comm'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{ renderUnitStrip(); renderTable(); });
+});
+
+function scoreCreator(c){
+  const s = {}; const flags = [];
+
+  // 1. Fulfillment — 30
+  const f = c.fulfill;
+  if (f >= 90) s.fulfill = 30;
+  else if (f >= 80) s.fulfill = 24;
+  else if (f >= 60) s.fulfill = 12;
+  else s.fulfill = 0;
+  if (f >= 90) flags.push(['good', `Pemenuhan ${f}% — sangat andal, hampir semua sample dibuatkan konten.`]);
+  else if (f >= 80) flags.push(['good', `Pemenuhan ${f}% — lolos ambang minimum 80%.`]);
+  else if (f >= 60) flags.push(['warn', `Pemenuhan ${f}% di bawah ambang 80% — risiko sample tidak dikontenkan. Verdict dibatasi maksimal "Pertimbangkan".`]);
+  else flags.push(['bad', `Pemenuhan ${f}% terlalu rendah (<60%) — otomatis Tolak. Sample kemungkinan besar terbuang.`]);
+
+  // 2. Sales — 25
+  let sold = 0;
+  if (c.sold >= 100) sold = 15; else if (c.sold >= 30) sold = 11; else if (c.sold >= 10) sold = 7; else if (c.sold >= 1) sold = 3;
+  let gmv = 0;
+  if (c.gmv >= 5000000) gmv = 10; else if (c.gmv >= 1000000) gmv = 7; else if (c.gmv >= 300000) gmv = 4; else if (c.gmv > 0) gmv = 1;
+  s.sales = sold + gmv;
+  if (s.sales >= 20) flags.push(['good', `Track record jualan kuat: ${fmtNum(c.sold)} pcs terjual, GMV ${fmtRp(c.gmv)}. Terbukti bisa closing.`]);
+  else if (s.sales >= 10) flags.push(['warn', `Penjualan moderat (${fmtNum(c.sold)} pcs, ${fmtRp(c.gmv)}) — ada potensi tapi belum terbukti di volume.`]);
+  else flags.push(['bad', `Penjualan lemah (${fmtNum(c.sold)} pcs, ${fmtRp(c.gmv)}) — belum ada bukti kemampuan konversi.`]);
+
+  // 3. Category — 15
+  if (c.cat === 'beauty'){ s.cat = 15; flags.push(['good','Kategori Perawatan & Kecantikan — relevan penuh dengan serum Kyraaskin.']); }
+  else if (c.cat === 'adjacent'){ s.cat = 8; flags.push(['warn','Kategori berdekatan — masih bisa jalan, tapi konten skincare bukan zona utamanya.']); }
+  else { s.cat = 0; flags.push(['bad','Kategori tidak relevan — audiensnya tidak datang untuk konten kecantikan.']); }
+
+  // 4. Demographics — 15
+  let fem = 0;
+  if (c.female >= 60) fem = 10; else if (c.female >= 40) fem = 6; else fem = 2;
+  let age = c.age === 'core' ? 5 : (c.age === 'near' ? 3 : 1);
+  s.demo = fem + age;
+  if (fem >= 10) flags.push(['good', `Audiens ${c.female}% perempuan — sangat cocok untuk produk serum.`]);
+  else if (fem >= 6) flags.push(['warn', `Audiens perempuan hanya ${c.female}% — campuran; konversi skincare mungkin tidak maksimal.`]);
+  else flags.push(['bad', `Audiens didominasi laki-laki (perempuan ${c.female}%) — kurang ideal untuk serum.`]);
+
+  // 5. Views — 10
+  const ratio = c.follower > 0 ? (c.views / c.follower) * 100 : 0;
+  if (ratio >= 10) s.views = 10; else if (ratio >= 5) s.views = 7; else if (ratio >= 2) s.views = 4; else s.views = 1;
+  if (s.views >= 7) flags.push(['good', `Rata-rata ${fmtNum(c.views)} tayangan/video (${ratio.toFixed(1)}% dari pengikut) — engagement sehat.`]);
+  else if (s.views >= 4) flags.push(['warn', `Tayangan ${fmtNum(c.views)}/video (${ratio.toFixed(1)}% dari pengikut) — cukup, tapi tidak menonjol.`]);
+  else flags.push(['bad', `Tayangan ${fmtNum(c.views)}/video hanya ${ratio.toFixed(1)}% dari pengikut — indikasi akun "kosong" atau konten kurang menjangkau.`]);
+
+  // 6. Followers — 5
+  if (c.follower >= 10000) s.follow = 5; else if (c.follower >= 1000) s.follow = 3; else s.follow = 1;
+
+  const total = WEIGHTS.reduce((a,w)=>a+s[w.key],0);
+
+  let verdict;
+  if (f < 60) verdict = 'reject';
+  else if (total >= 75 && f >= 80 && c.cat !== 'other') verdict = 'approve';
+  else if (total >= 50 || (total >= 40 && f >= 80)) verdict = f < 80 ? 'consider' : (total >= 55 ? 'consider' : 'reject');
+  else verdict = 'reject';
+  if (verdict === 'approve' && f < 80) verdict = 'consider';
+
+  return { scores:s, total, verdict, flags, ratio };
+}
+
+function profitFor(c){
+  const e = getEconomics();
+  return {
+    commRp: e.commRp,
+    profitPcs: e.profitPcs,
+    target: c.target || 10,
+    estProfit: e.profitPcs * (c.target || 10),
+    estCommOut: e.commRp * (c.target || 10),
+  };
+}
+
+function buildNarrative(c, r){
+  const vLabel = {approve:'APPROVE', consider:'PERTIMBANGKAN', reject:'TOLAK'}[r.verdict];
+  const pf = profitFor(c);
+  let lines = [];
+  lines.push(`Analisa kreator @${c.name} — Skor ${r.total}/100 → ${vLabel}`);
+  lines.push('');
+  lines.push(`Pengikut ${fmtNum(c.follower)} | Pemenuhan ${c.fulfill}% | Terjual ${fmtNum(c.sold)} pcs | GMV ${fmtRp(c.gmv)} | Rata-rata tayangan ${fmtNum(c.views)}/video`);
+  lines.push('');
+  r.flags.forEach(([type,text])=>{
+    const mark = type==='good' ? '✓' : (type==='warn' ? '△' : '✕');
+    lines.push(`${mark} ${text}`);
+  });
+  lines.push('');
+  lines.push(`Estimasi ekonomi: komisi ${fmtRp(pf.commRp)}/pcs, profit bersih ${fmtRp(pf.profitPcs)}/pcs. Jika kreator capai target ${pf.target} pcs → estimasi profit ${fmtRp(pf.estProfit)} (komisi dibayarkan ${fmtRp(pf.estCommOut)}).`);
+  lines.push('');
+  if (r.verdict==='approve') lines.push('Rekomendasi: kirim sample. Sertakan brief konten (3 angle: hasil pemakaian, skincare routine, review jujur) dan target minimal 3 video dalam 14 hari sesuai TNC.');
+  else if (r.verdict==='consider') lines.push('Rekomendasi: approve hanya jika stok sample longgar, atau minta komitmen konten tertulis dulu. Pantau ketat di batch pertama.');
+  else lines.push('Rekomendasi: tolak untuk saat ini. Kreator bisa mengajukan ulang 30 hari lagi — evaluasi kembali jika metriknya membaik.');
+  return lines.join('\n');
+}
+
+// ================= STATE & RENDER =================
+let creators = []; // in-memory only
+const VERDICT_TEXT = {approve:'Approve', consider:'Pertimbangkan', reject:'Tolak'};
+
+function renderResult(c, r){
+  const area = document.getElementById('result-area');
+  const pf = profitFor(c);
+  const segs = WEIGHTS.map(w=>{
+    const pct = (r.scores[w.key]/w.max)*100;
+    const attr = pct >= 70 ? '' : (pct >= 40 ? 'data-warn' : 'data-bad');
+    return `<div class="seg" style="flex:${w.max}" ${attr}><div class="fill" style="width:${pct}%"></div></div>`;
+  }).join('');
+  const legend = WEIGHTS.map(w=>`<span style="flex:${w.max}">${w.label} ${r.scores[w.key]}/${w.max}</span>`).join('');
+  const flagsHtml = r.flags.map(([t,x])=>`<div class="flag ${t}"><span class="dot"></span><span>${x}</span></div>`).join('');
+  const narrative = buildNarrative(c, r);
+
+  area.innerHTML = `
+    <div class="verdict ${r.verdict}">
+      <div class="verdict-top">
+        <div>
+          <div class="verdict-label">${VERDICT_TEXT[r.verdict]}</div>
+          <div class="who">@${c.name}</div>
+        </div>
+        <div class="score-big">${r.total}<small>dari 100</small></div>
+      </div>
+      <div class="segbar">${segs}</div>
+      <div class="seglegend">${legend}</div>
+      <div class="flags">${flagsHtml}</div>
+      <div class="profit-box">
+        <div class="k">Estimasi ekonomi kreator ini (target ${pf.target} pcs)</div>
+        <div class="profit-grid">
+          <div class="cell"><div class="lbl">Komisi per pcs</div><div class="val">${fmtRp(pf.commRp)}</div></div>
+          <div class="cell"><div class="lbl">Profit bersih per pcs</div><div class="val">${fmtRp(pf.profitPcs)}</div></div>
+          <div class="cell"><div class="lbl">Estimasi profit @ target</div><div class="val">${fmtRp(pf.estProfit)}</div></div>
+        </div>
+      </div>
+      <div class="narrative" id="narrative-text">${narrative.replace(/</g,'&lt;')}</div>
+      <div class="copyrow"><button class="btn btn-ghost" id="btn-copy">Salin analisa</button></div>
+    </div>`;
+
+  document.getElementById('btn-copy').addEventListener('click', async (e)=>{
+    try{
+      await navigator.clipboard.writeText(narrative);
+      e.target.textContent = 'Tersalin ✓';
+      setTimeout(()=>{ e.target.textContent = 'Salin analisa'; }, 1600);
+    }catch(_){
+      const el = document.getElementById('narrative-text');
+      const range = document.createRange(); range.selectNodeContents(el);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    }
+  });
+}
+
+function renderTable(){
+  const area = document.getElementById('table-area');
+  if (!creators.length){
+    area.innerHTML = '<div class="empty">Belum ada kreator dianalisa. Isi form di samping, atau klik "Muat contoh data" untuk melihat 4 kreator dari screenshot Anda.</div>';
+    return;
+  }
+  const sorted = [...creators].sort((a,b)=>b.result.total - a.result.total);
+  let totTarget = 0, totProfit = 0;
+  const rows = sorted.map(item=>{
+    const c = item.data, r = item.result;
+    const pf = profitFor(c);
+    if (r.verdict !== 'reject'){ totTarget += pf.target; totProfit += pf.estProfit; }
+    return `<tr>
+      <td><strong>@${c.name}</strong></td>
+      <td class="num">${r.total}</td>
+      <td><span class="pill ${r.verdict}">${VERDICT_TEXT[r.verdict]}</span></td>
+      <td class="num">${c.fulfill}%</td>
+      <td class="num">${fmtNum(c.sold)}</td>
+      <td class="num">${fmtRp(c.gmv)}</td>
+      <td class="num">${pf.target}</td>
+      <td class="num">${fmtRp(pf.estProfit)}</td>
+      <td><button class="rowdel" data-id="${item.id}" title="Hapus">✕</button></td>
+    </tr>`;
+  }).join('');
+  const totalRow = `<tr style="background:var(--jade-soft)">
+    <td colspan="6" style="font-weight:600">Total (kreator non-Tolak)</td>
+    <td class="num" style="font-weight:600">${totTarget} pcs</td>
+    <td class="num" style="font-weight:600">${fmtRp(totProfit)}</td>
+    <td></td></tr>`;
+  area.innerHTML = `<div style="overflow-x:auto"><table>
+    <thead><tr><th>Kreator</th><th>Skor</th><th>Verdict</th><th>Pemenuhan</th><th>Terjual</th><th>GMV</th><th>Target</th><th>Est. Profit</th><th></th></tr></thead>
+    <tbody>${rows}${totalRow}</tbody></table></div>`;
+  area.querySelectorAll('.rowdel').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      creators = creators.filter(x=>x.id !== btn.dataset.id);
+      renderTable();
+    });
+  });
+}
+
+// ================= EXCEL EXPORT =================
+document.getElementById('btn-export').addEventListener('click', ()=>{
+  if (!creators.length){ alert('Belum ada data untuk diekspor. Analisa minimal satu kreator dulu.'); return; }
+  const e = getEconomics();
+  const sorted = [...creators].sort((a,b)=>b.result.total - a.result.total);
+
+  // Sheet 1: hasil screening
+  const rows = sorted.map(item=>{
+    const c = item.data, r = item.result, pf = profitFor(c);
+    return {
+      'Kreator': '@'+c.name,
+      'Skor (0-100)': r.total,
+      'Verdict': VERDICT_TEXT[r.verdict],
+      'Pemenuhan (%)': c.fulfill,
+      'Pengikut': c.follower,
+      'Produk Terjual': c.sold,
+      'GMV (Rp)': c.gmv,
+      'Rata-rata Tayangan': c.views,
+      'Rasio Tayangan/Pengikut (%)': +(r.ratio.toFixed(2)),
+      'Kategori': c.cat === 'beauty' ? 'Perawatan & Kecantikan' : (c.cat === 'adjacent' ? 'Berdekatan' : 'Tidak relevan'),
+      'Audiens Perempuan (%)': c.female,
+      'Usia Dominan': c.age === 'core' ? '18-34' : (c.age === 'near' ? '35-44' : 'Lainnya'),
+      'Skor Pemenuhan (/30)': r.scores.fulfill,
+      'Skor Penjualan (/25)': r.scores.sales,
+      'Skor Kategori (/15)': r.scores.cat,
+      'Skor Demografi (/15)': r.scores.demo,
+      'Skor Tayangan (/10)': r.scores.views,
+      'Skor Pengikut (/5)': r.scores.follow,
+      'Target (pcs)': pf.target,
+      'Komisi/pcs (Rp)': Math.round(pf.commRp),
+      'Profit Bersih/pcs (Rp)': Math.round(pf.profitPcs),
+      'Estimasi Profit @ Target (Rp)': Math.round(pf.estProfit),
+    };
+  });
+  const ws1 = XLSX.utils.json_to_sheet(rows);
+  ws1['!cols'] = Object.keys(rows[0]).map(k=>({ wch: Math.max(k.length + 2, 14) }));
+
+  // Sheet 2: asumsi ekonomi
+  const ws2 = XLSX.utils.aoa_to_sheet([
+    ['Asumsi Ekonomi Produk', ''],
+    ['Produk', 'Kyraaskin Serum'],
+    ['Harga jual per pcs (Rp)', e.price],
+    ['HPP / modal per pcs (Rp)', e.hpp],
+    ['Komisi affiliate (%)', e.commPct],
+    ['Komisi per pcs (Rp)', Math.round(e.commRp)],
+    ['Profit bersih per pcs (Rp)', Math.round(e.profitPcs)],
+    ['Estimasi profit @ 50 pcs (Rp)', Math.round(e.profitPcs*50)],
+    ['', ''],
+    ['Catatan', 'Belum termasuk biaya iklan, subsidi ongkir, dan potongan platform.'],
+    ['Tanggal export', new Date().toLocaleDateString('id-ID')],
+  ]);
+  ws2['!cols'] = [{wch:32},{wch:40}];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws1, 'Screening Kreator');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Asumsi Ekonomi');
+  XLSX.writeFile(wb, 'Kyraaskin-Screening-Kreator.xlsx');
+});
+
+// ================= EVENTS =================
+document.getElementById('btn-analyze').addEventListener('click', ()=>{
+  const c = {
+    name: (document.getElementById('f-name').value || 'kreator').trim().replace(/^@/,''),
+    fulfill: parseFloat(document.getElementById('f-fulfill').value) || 0,
+    follower: parseInt(document.getElementById('f-follower').value) || 0,
+    sold: parseInt(document.getElementById('f-sold').value) || 0,
+    gmv: parseInt(document.getElementById('f-gmv').value) || 0,
+    views: parseInt(document.getElementById('f-views').value) || 0,
+    cat: document.getElementById('f-cat').value,
+    female: parseFloat(document.getElementById('f-female').value) || 0,
+    age: document.getElementById('f-age').value,
+    target: parseInt(document.getElementById('f-target').value) || 10,
+  };
+  const r = scoreCreator(c);
+  renderResult(c, r);
+  creators.push({ id: 'c'+Date.now()+Math.random().toString(16).slice(2), data:c, result:r });
+  renderTable();
+  document.getElementById('result-area').scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+document.getElementById('btn-sample').addEventListener('click', ()=>{
+  const samples = [
+    {name:'ilmawm9',       fulfill:90,    follower:6900,  sold:134, gmv:2973011,  views:230, cat:'other',  female:51, age:'core', target:10},
+    {name:'mochiberrybee', fulfill:94.44, follower:1200,  sold:169, gmv:10764077, views:273, cat:'beauty', female:37, age:'core', target:20},
+    {name:'akuneng11',     fulfill:100,   follower:35100, sold:5,   gmv:363475,   views:345, cat:'beauty', female:55, age:'core', target:10},
+    {name:'wiidyaanti',    fulfill:50,    follower:846,   sold:33,  gmv:1788868,  views:104, cat:'beauty', female:44, age:'core', target:10},
+  ];
+  creators = samples.map(c=>({ id:'c'+Math.random().toString(16).slice(2), data:c, result:scoreCreator(c) }));
+  renderTable();
+  const top = [...creators].sort((a,b)=>b.result.total-a.result.total)[0];
+  renderResult(top.data, top.result);
+});
+
+renderUnitStrip();
+</script>
+</body>
+</html>
