@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kyraaskin · Creator Analyzer</title>
+<title>Terrace Digital Network · Creator Analyzer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -174,7 +174,7 @@
   <div class="wrap">
     <div class="brand">
       <h1>Creator Analyzer</h1>
-      <span class="tag">Kyraaskin · Serum</span>
+      <span class="tag">Terrace Digital Network</span>
     </div>
     <p>Input data kreator dari dashboard TikTok Shop, sistem menghitung skor berbobot dari 6 variabel, estimasi profit per kreator, dan hasilnya bisa diekspor ke Excel.</p>
   </div>
@@ -359,7 +359,7 @@ function scoreCreator(c){
   else flags.push(['bad', `Penjualan lemah (${fmtNum(c.sold)} pcs, ${fmtRp(c.gmv)}) — belum ada bukti kemampuan konversi.`]);
 
   // 3. Category — 15
-  if (c.cat === 'beauty'){ s.cat = 15; flags.push(['good','Kategori Perawatan & Kecantikan — relevan penuh dengan serum Kyraaskin.']); }
+  if (c.cat === 'beauty'){ s.cat = 15; flags.push(['good','Kategori Perawatan & Kecantikan — relevan penuh dengan produk serum.']); }
   else if (c.cat === 'adjacent'){ s.cat = 8; flags.push(['warn','Kategori berdekatan — masih bisa jalan, tapi konten skincare bukan zona utamanya.']); }
   else { s.cat = 0; flags.push(['bad','Kategori tidak relevan — audiensnya tidak datang untuk konten kecantikan.']); }
 
@@ -559,7 +559,7 @@ document.getElementById('btn-export').addEventListener('click', ()=>{
   // Sheet 2: asumsi ekonomi
   const ws2 = XLSX.utils.aoa_to_sheet([
     ['Asumsi Ekonomi Produk', ''],
-    ['Produk', 'Kyraaskin Serum'],
+    ['Produk', 'Serum — Beauty'],
     ['Harga jual per pcs (Rp)', e.price],
     ['HPP / modal per pcs (Rp)', e.hpp],
     ['Komisi affiliate (%)', e.commPct],
@@ -575,7 +575,7 @@ document.getElementById('btn-export').addEventListener('click', ()=>{
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws1, 'Screening Kreator');
   XLSX.utils.book_append_sheet(wb, ws2, 'Asumsi Ekonomi');
-  XLSX.writeFile(wb, 'Kyraaskin-Screening-Kreator.xlsx');
+  XLSX.writeFile(wb, 'TDN-Screening-Kreator.xlsx');
 });
 
 // ================= EVENTS =================
